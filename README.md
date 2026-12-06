@@ -1,16 +1,23 @@
 # SG90 servo sweep (Raspberry Pi Pico SDK)
 
-This C program controls an SG90 over USB serial and generates 50 Hz hardware
-PWM on GPIO 7. Send `L` to move left, `R` to move right, or `C` to center.
+This C program controls an SG90 using a digital input and USB serial, generating
+50 Hz hardware PWM on GPIO 7. GPIO 6 high moves left; low moves right. You can
+also send `L` to move left, `R` to move right, or `C` to center over USB serial.
 The endpoint pulses are a conservative 1000 us and 2000 us; adjust them only
 if the servo moves safely without straining at either end.
 
 ## Wiring
 
 - SG90 orange signal wire -> Pico GPIO 7
+- Digital control input -> Pico GPIO 6 (3.3 V = left, GND/low = right)
 - SG90 red wire -> external regulated 5 V supply
 - SG90 brown wire -> supply ground
 - Connect the external supply ground to a Pico GND pin
+
+GPIO 6 has an internal pull-down, so it reads low (and moves right) when left
+unconnected. For example, connect a switch between GPIO 6 and 3.3 V to select
+left; opening the switch returns it low and selects right. Do not apply 5 V to
+GPIO 6.
 
 Do not power the servo from a Pico GPIO or the 3.3 V pin. The servo can draw
 more current than the Pico can safely supply. The Pico GPIO signal is 3.3 V;
@@ -34,7 +41,9 @@ using the usual BOOTSEL workflow for your board.
 
 After flashing, reconnect the board in normal mode (not BOOTSEL). Open the
 serial port for the board at 115200 baud, then send `L`, `R`, or `C` (Enter
-after each command is fine). On Windows, find the port under **Device Manager >
+after each command is fine). GPIO 6 changes move the servo when its input level
+changes; serial commands remain available between GPIO changes. On Windows,
+find the port under **Device Manager >
 Ports (COM & LPT)**. On Linux, it is typically `/dev/ttyACM0`; for example:
 
 ```sh
