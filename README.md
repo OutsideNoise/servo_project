@@ -2,9 +2,10 @@
 
 This C program controls an SG90 using a digital input and USB serial, generating
 50 Hz hardware PWM on GPIO 7. GPIO 6 high moves left; low moves right. You can
-also send `L` to move left, `R` to move right, or `C` to center over USB serial.
-The endpoint pulses are a conservative 1000 us and 2000 us; adjust them only
-if the servo moves safely without straining at either end.
+also send `L` to move left, `R` to move right, `C` to center, or `A` to
+automatically alternate left and right every 2 seconds over USB serial. The
+endpoint pulses are a conservative 1000 us and 2000 us; adjust them only if the
+servo moves safely without straining at either end.
 
 ## Wiring
 
@@ -40,10 +41,11 @@ using the usual BOOTSEL workflow for your board.
 ## USB serial commands
 
 After flashing, reconnect the board in normal mode (not BOOTSEL). Open the
-serial port for the board at 115200 baud, then send `L`, `R`, or `C` (Enter
-after each command is fine). GPIO 6 changes move the servo when its input level
-changes; serial commands remain available between GPIO changes. On Windows,
-find the port under **Device Manager >
+serial port for the board at 115200 baud, then send `L`, `R`, `C`, or `A`
+(Enter after each command is fine). `A` starts by moving left, then switches
+direction every 2 seconds. Send `L`, `R`, or `C` to stop automatic movement.
+A change on GPIO 6 also stops automatic movement and selects the direction
+matching its new level. On Windows, find the port under **Device Manager >
 Ports (COM & LPT)**. On Linux, it is typically `/dev/ttyACM0`; for example:
 
 ```sh

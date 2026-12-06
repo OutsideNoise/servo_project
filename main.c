@@ -15,6 +15,7 @@
 #define SERVO_CENTER_US 1500
 #define SERVO_RIGHT_US 2000
 #define SERIAL_POLL_TIMEOUT_US 1000
+#define AUTO_MOVE_INTERVAL_US 2000000
 
 static void set_servo_pulse(uint16_t pulse_width_us)
 {
@@ -38,12 +39,16 @@ int main(void)
     stdio_init_all();
     bool input_high = gpio_get(INPUT_GPIO);
     set_servo_pulse(input_high ? SERVO_LEFT_US : SERVO_RIGHT_US);
-    printf("SG90 ready. GPIO 6 high=left, low=right. Send L, R, or C over USB.\r\n");
+    bool auto_mode = false;
+    bool auto_moving_left = false;
+    uint64_t next_auto_move_us = 0;
+    printf("SG90 ready. GPIO 6 high=left, low=right. Send L, R, C, or A over USB.\r\n");
 
     while (true) {
         const bool current_input_high = gpio_get(INPUT_GPIO);
         if (current_input_high != input_high) {
             input_high = current_input_high;
+            auto_mode = false;
             set_servo_pulse(input_high ? SERVO_LEFT_US : SERVO_RIGHT_US);
             printf("GPIO 6 %s; moving %s.\r\n",
                    input_high ? "high" : "low",
@@ -51,32 +56,49 @@ int main(void)
         }
 
         const int command = getchar_timeout_us(SERIAL_POLL_TIMEOUT_US);
-        if (command < 0) {
-            continue;
+        if (command >= 0) {
+            switch (command) {
+                case 'L':
+                case 'l':
+                    auto_mode = false;
+                    set_servo_pulse(SERVO_LEFT_US);
+                    printf("Moving left.\r\n");
+                    break;
+                case 'R':
+                case 'r':
+                    auto_mode = false;
+                    set_servo_pulse(SERVO_RIGHT_US);
+                    printf("Moving right.\r\n");
+                    break;
+                case 'C':
+                case 'c':
+                    auto_mode = false;
+                    set_servo_pulse(SERVO_CENTER_US);
+                    printf("Moving to center.\r\n");
+                    break;
+                case 'A':
+                case 'a':
+                    auto_mode = true;
+                    auto_moving_left = true;
+                    set_servo_pulse(SERVO_LEFT_US);
+                    next_auto_move_us = time_us_64() + AUTO_MOVE_INTERVAL_US;
+                    printf("Auto mode started; alternating every 2 seconds. Send L, R, or C to stop.\r\n");
+                    break;
+                case '\r':
+                case '\n':
+                    break;
+                default:
+                    printf("Unknown command. Send L, R, C, or A.\r\n");
+                    break;
+            }
         }
 
-        switch (command) {
-            case 'L':
-            case 'l':
-                set_servo_pulse(SERVO_LEFT_US);
-                printf("Moving left.\r\n");
-                break;
-            case 'R':
-            case 'r':
-                set_servo_pulse(SERVO_RIGHT_US);
-                printf("Moving right.\r\n");
-                break;
-            case 'C':
-            case 'c':
-                set_servo_pulse(SERVO_CENTER_US);
-                printf("Moving to center.\r\n");
-                break;
-            case '\r':
-            case '\n':
-                break;
-            default:
-                printf("Unknown command. Send L, R, or C.\r\n");
-                break;
+        const uint64_t now_us = time_us_64();
+        if (auto_mode && now_us >= next_auto_move_us) {
+            auto_moving_left = !auto_moving_left;
+            set_servo_pulse(auto_moving_left ? SERVO_LEFT_US : SERVO_RIGHT_US);
+            printf("Auto mode: moving %s.\r\n", auto_moving_left ? "left" : "right");
+            next_auto_move_us = now_us + AUTO_MOVE_INTERVAL_US;
         }
     }
 }
