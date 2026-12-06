@@ -42,11 +42,12 @@ using the usual BOOTSEL workflow for your board.
 
 After flashing, reconnect the board in normal mode (not BOOTSEL). Open the
 serial port for the board at 115200 baud, then send `L`, `R`, `C`, or `A`
-(Enter after each command is fine). `A` starts by moving left, then switches
-direction every 2 seconds. Send `L`, `R`, or `C` to stop automatic movement.
-A change on GPIO 6 also stops automatic movement and selects the direction
-matching its new level. On Windows, find the port under **Device Manager >
-Ports (COM & LPT)**. On Linux, it is typically `/dev/ttyACM0`; for example:
+(Enter after each command is fine). Send `?` to print the full command list.
+`A` starts by moving left, then switches direction every 2 seconds. Send `L`,
+`R`, or `C` to stop automatic movement. A change on GPIO 6 also stops automatic
+movement and selects the direction matching its new level. On Windows, find
+the port under **Device Manager > Ports (COM & LPT)**. On Linux, it is typically
+`/dev/ttyACM0`; for example:
 
 ```sh
 screen /dev/ttyACM0 115200

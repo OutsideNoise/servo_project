@@ -22,6 +22,17 @@ static void set_servo_pulse(uint16_t pulse_width_us)
     pwm_set_gpio_level(SERVO_GPIO, pulse_width_us);
 }
 
+static void print_help(void)
+{
+    printf("Commands:\r\n"
+           "  L/l - move left\r\n"
+           "  R/r - move right\r\n"
+           "  C/c - move to center\r\n"
+           "  A/a - alternate left/right every 2 seconds\r\n"
+           "  ?   - print this command list\r\n"
+           "GPIO 6 high=left, low=right; a level change stops auto mode.\r\n");
+}
+
 int main(void)
 {
     const uint slice = pwm_gpio_to_slice_num(SERVO_GPIO);
@@ -42,7 +53,7 @@ int main(void)
     bool auto_mode = false;
     bool auto_moving_left = false;
     uint64_t next_auto_move_us = 0;
-    printf("SG90 ready. GPIO 6 high=left, low=right. Send L, R, C, or A over USB.\r\n");
+    printf("SG90 ready. Send ? over USB for command syntax.\r\n");
 
     while (true) {
         const bool current_input_high = gpio_get(INPUT_GPIO);
@@ -84,11 +95,14 @@ int main(void)
                     next_auto_move_us = time_us_64() + AUTO_MOVE_INTERVAL_US;
                     printf("Auto mode started; alternating every 2 seconds. Send L, R, or C to stop.\r\n");
                     break;
+                case '?':
+                    print_help();
+                    break;
                 case '\r':
                 case '\n':
                     break;
                 default:
-                    printf("Unknown command. Send L, R, C, or A.\r\n");
+                    printf("Unknown command. Send ? for command syntax.\r\n");
                     break;
             }
         }
