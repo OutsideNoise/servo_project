@@ -11,9 +11,9 @@
 #define SERVO_GPIO 7
 #define INPUT_GPIO 6
 #define PWM_PERIOD_US 20000
-#define SERVO_MIN_PULSE_US 1000
+#define SERVO_MIN_PULSE_US 500
 #define SERVO_CENTER_US 1500
-#define SERVO_MAX_PULSE_US 2000
+#define SERVO_MAX_PULSE_US 2500
 #define SERVO_RANGE_MIN_US 100
 #define SERVO_RANGE_INITIAL_US 400
 #define SERVO_RANGE_STEP_US 50
@@ -44,6 +44,15 @@ static void set_servo_position(servo_position_t position, uint16_t range_us)
     set_servo_pulse(pulse_width_us);
 }
 
+static void print_movement(const char *source, const char *direction, uint16_t range_us)
+{
+    printf("%s: moving %s; range %u-%u us.\r\n",
+           source,
+           direction,
+           (unsigned)(SERVO_CENTER_US - range_us),
+           (unsigned)(SERVO_CENTER_US + range_us));
+}
+
 static void print_help(void)
 {
     printf("Commands:\r\n"
@@ -54,6 +63,7 @@ static void print_help(void)
            "  +   - increase range by 50 us per side\r\n"
            "  -   - decrease range by 50 us per side\r\n"
            "  ?   - print this command list\r\n"
+           "Range limits: 500-2500 us; default 1100-1900 us.\r\n"
            "GPIO 6 high=left, low=right; a level change stops auto mode.\r\n");
 }
 
@@ -88,9 +98,9 @@ int main(void)
             auto_mode = false;
             servo_position = input_high ? SERVO_POSITION_LEFT : SERVO_POSITION_RIGHT;
             set_servo_position(servo_position, servo_range_us);
-            printf("GPIO 6 %s; moving %s.\r\n",
-                   input_high ? "high" : "low",
-                   input_high ? "left" : "right");
+            print_movement(input_high ? "GPIO 6 high" : "GPIO 6 low",
+                           input_high ? "left" : "right",
+                           servo_range_us);
         }
 
         const int command = getchar_timeout_us(SERIAL_POLL_TIMEOUT_US);
@@ -101,21 +111,21 @@ int main(void)
                     auto_mode = false;
                     servo_position = SERVO_POSITION_LEFT;
                     set_servo_position(servo_position, servo_range_us);
-                    printf("Moving left.\r\n");
+                    print_movement("USB command", "left", servo_range_us);
                     break;
                 case 'R':
                 case 'r':
                     auto_mode = false;
                     servo_position = SERVO_POSITION_RIGHT;
                     set_servo_position(servo_position, servo_range_us);
-                    printf("Moving right.\r\n");
+                    print_movement("USB command", "right", servo_range_us);
                     break;
                 case 'C':
                 case 'c':
                     auto_mode = false;
                     servo_position = SERVO_POSITION_CENTER;
                     set_servo_position(servo_position, servo_range_us);
-                    printf("Moving to center.\r\n");
+                    print_movement("USB command", "to center", servo_range_us);
                     break;
                 case 'A':
                 case 'a':
@@ -123,7 +133,8 @@ int main(void)
                     servo_position = SERVO_POSITION_LEFT;
                     set_servo_position(servo_position, servo_range_us);
                     next_auto_move_us = time_us_64() + AUTO_MOVE_INTERVAL_US;
-                    printf("Auto mode started; alternating every 2 seconds. Send L, R, or C to stop.\r\n");
+                    print_movement("Auto mode started", "left", servo_range_us);
+                    printf("Alternating every 2 seconds. Send L, R, or C to stop.\r\n");
                     break;
                 case '+':
                     if (servo_range_us < SERVO_MAX_PULSE_US - SERVO_CENTER_US) {
@@ -169,8 +180,9 @@ int main(void)
                 ? SERVO_POSITION_RIGHT
                 : SERVO_POSITION_LEFT;
             set_servo_position(servo_position, servo_range_us);
-            printf("Auto mode: moving %s.\r\n",
-                   servo_position == SERVO_POSITION_LEFT ? "left" : "right");
+            print_movement("Auto mode",
+                           servo_position == SERVO_POSITION_LEFT ? "left" : "right",
+                           servo_range_us);
             next_auto_move_us = now_us + AUTO_MOVE_INTERVAL_US;
         }
     }
