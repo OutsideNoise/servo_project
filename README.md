@@ -1,11 +1,10 @@
 # SG90 servo sweep (Raspberry Pi Pico SDK)
 
 This C program controls an SG90 using a digital input and USB serial, generating
-50 Hz hardware PWM on GPIO 7. GPIO 6 high moves left; low moves right. You can
-also send `L` to move left, `R` to move right, `C` to center, or `A` to
-automatically alternate left and right every 2 seconds over USB serial. The
-endpoint pulses are a conservative 1000 us and 2000 us; adjust them only if the
-servo moves safely without straining at either end.
+50 Hz hardware PWM on GPIO 7. GPIO 6 high moves left; low moves right. USB
+serial commands can move/center the servo, automatically alternate directions,
+and adjust its travel range. The default endpoints are 1100 us and 1900 us;
+the range commands are bounded to 1000-2000 us.
 
 ## Wiring
 
@@ -41,13 +40,19 @@ using the usual BOOTSEL workflow for your board.
 ## USB serial commands
 
 After flashing, reconnect the board in normal mode (not BOOTSEL). Open the
-serial port for the board at 115200 baud, then send `L`, `R`, `C`, or `A`
-(Enter after each command is fine). Send `?` to print the full command list.
-`A` starts by moving left, then switches direction every 2 seconds. Send `L`,
-`R`, or `C` to stop automatic movement. A change on GPIO 6 also stops automatic
-movement and selects the direction matching its new level. On Windows, find
-the port under **Device Manager > Ports (COM & LPT)**. On Linux, it is typically
-`/dev/ttyACM0`; for example:
+serial port for the board at 115200 baud, then send a command (Enter after each
+command is fine):
+
+- `L` / `R`: move left / right; `C`: center.
+- `A`: alternate left and right every 2 seconds, starting left.
+- `+` / `-`: increase / decrease the range by 50 us per side. The range starts
+  at 1100-1900 us, can widen to 1000-2000 us, and can narrow to 1400-1600 us.
+- `?`: print the command list.
+
+Send `L`, `R`, or `C` to stop automatic movement. A change on GPIO 6 also stops
+automatic movement and selects the direction matching its new level. On
+Windows, find the port under **Device Manager > Ports (COM & LPT)**. On Linux,
+it is typically `/dev/ttyACM0`; for example:
 
 ```sh
 screen /dev/ttyACM0 115200
