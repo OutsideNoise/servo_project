@@ -15,7 +15,7 @@
 #define SERVO_CENTER_US 1500
 #define SERVO_MAX_PULSE_US 2500
 #define SERVO_RANGE_MIN_US 100
-#define SERVO_RANGE_INITIAL_US 400
+#define SERVO_RANGE_INITIAL_US 300
 #define SERVO_RANGE_STEP_US 50
 #define SERIAL_POLL_TIMEOUT_US 1000
 #define AUTO_MOVE_INTERVAL_US 2000000
@@ -63,7 +63,7 @@ static void print_help(void)
            "  +   - increase range by 50 us per side\r\n"
            "  -   - decrease range by 50 us per side\r\n"
            "  ?   - print this command list\r\n"
-           "Range limits: 500-2500 us; default 1100-1900 us.\r\n"
+           "Range limits: 500-2500 us; default 1200-1800 us.\r\n"
            "GPIO 6 high=left, low=right; a level change stops auto mode.\r\n");
 }
 
