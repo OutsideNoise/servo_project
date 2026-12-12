@@ -3,7 +3,8 @@
 This C program controls an SG90 using a digital input and USB serial, generating
 50 Hz hardware PWM on GPIO 7. GPIO 6 high moves left; low moves right. USB
 serial commands can move/center the servo, automatically alternate directions,
-and adjust its travel range. The default endpoints are 1200 us and 1800 us;
+and adjust its travel range. Alternating motion starts automatically when the
+Pico powers up. The default endpoints are 1200 us and 1800 us;
 the range commands are bounded to 500-2500 us. These wider limits may exceed
 the safe travel of an individual SG90; test cautiously and reduce the range if
 the servo buzzes, strains, or reaches its mechanical stops.
@@ -46,16 +47,19 @@ serial port for the board at 115200 baud, then send a command (Enter after each
 command is fine):
 
 - `L` / `R`: move left / right; `C`: center.
-- `A`: alternate left and right every 2 seconds, starting left.
+- `A`: start alternating left and right every 2 seconds, starting left. This
+  mode also starts automatically when the Pico powers up.
+- `S`: stop alternating and hold the current position. The servo signal remains
+  active; this command does not cut servo power.
 - `+` / `-`: increase / decrease the range by 50 us per side. The range starts
   at 1200-1800 us, can widen to 500-2500 us, and can narrow to 1400-1600 us.
 - `?`: print the command list.
 
 Movement messages report the active pulse range in microseconds.
-Send `L`, `R`, or `C` to stop automatic movement. A change on GPIO 6 also stops
-automatic movement and selects the direction matching its new level. On
-Windows, find the port under **Device Manager > Ports (COM & LPT)**. On Linux,
-it is typically `/dev/ttyACM0`; for example:
+Commands `L`, `R`, `C`, and `S` stop automatic movement. A change on GPIO 6
+also stops automatic movement and selects the direction matching its new
+level. On Windows, find the port under **Device Manager > Ports (COM & LPT)**.
+On Linux, it is typically `/dev/ttyACM0`; for example:
 
 ```sh
 screen /dev/ttyACM0 115200

@@ -60,9 +60,11 @@ static void print_help(void)
            "  R/r - move right\r\n"
            "  C/c - move to center\r\n"
            "  A/a - alternate left/right every 2 seconds\r\n"
+           "  S/s - stop auto mode and hold current position\r\n"
            "  +   - increase range by 50 us per side\r\n"
            "  -   - decrease range by 50 us per side\r\n"
            "  ?   - print this command list\r\n"
+           "Auto mode starts automatically at power-up.\r\n"
            "Range limits: 500-2500 us; default 1200-1800 us.\r\n"
            "GPIO 6 high=left, low=right; a level change stops auto mode.\r\n");
 }
@@ -87,9 +89,9 @@ int main(void)
     servo_position_t servo_position =
         input_high ? SERVO_POSITION_LEFT : SERVO_POSITION_RIGHT;
     set_servo_position(servo_position, servo_range_us);
-    bool auto_mode = false;
-    uint64_t next_auto_move_us = 0;
-    printf("SG90 ready. Send ? over USB for command syntax.\r\n");
+    bool auto_mode = true;
+    uint64_t next_auto_move_us = time_us_64() + AUTO_MOVE_INTERVAL_US;
+    printf("SG90 ready. Auto mode started; send S to stop or ? for commands.\r\n");
 
     while (true) {
         const bool current_input_high = gpio_get(INPUT_GPIO);
@@ -127,6 +129,11 @@ int main(void)
                     set_servo_position(servo_position, servo_range_us);
                     print_movement("USB command", "to center", servo_range_us);
                     break;
+                case 'S':
+                case 's':
+                    auto_mode = false;
+                    printf("Auto mode stopped; holding current position.\r\n");
+                    break;
                 case 'A':
                 case 'a':
                     auto_mode = true;
@@ -134,7 +141,7 @@ int main(void)
                     set_servo_position(servo_position, servo_range_us);
                     next_auto_move_us = time_us_64() + AUTO_MOVE_INTERVAL_US;
                     print_movement("Auto mode started", "left", servo_range_us);
-                    printf("Alternating every 2 seconds. Send L, R, or C to stop.\r\n");
+                    printf("Alternating every 2 seconds. Send S to stop.\r\n");
                     break;
                 case '+':
                     if (servo_range_us < SERVO_MAX_PULSE_US - SERVO_CENTER_US) {
